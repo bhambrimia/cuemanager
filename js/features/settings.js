@@ -20,13 +20,14 @@ views.settings = function settingsView() {
       ${input('cur', 'Currency symbol', 'text')}
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
         <button class="pr">Save settings</button>
-        <button type="button" class="dg" onclick="askConfirm('Replace all data with fresh sample data?', resetSampleData)">Reset sample data</button>
+        <button type="button" class="dg" onclick="askConfirm('Replace all business data with fresh sample data? A safety copy is kept so you can undo, but download a backup first if unsure.', resetSampleData)">Reset sample data</button>
       </div>
     </form>
     <div class="card" style="margin-top:16px;max-width:560px;border-color:var(--au)">
       <b class="gold">Local-only storage</b>
       <div class="s">Records live in this browser only. Billing is manual: rates are reference only and each session keeps the amount staff entered. Logins are checked in this browser only, so they stop casual misuse but are not real security; backups and a central cloud database are still needed for real multi-device use.</div>
     </div>
+    ${backupCard()}
     <div class="sec">Audit log (latest 30)</div>
     ${table(['When', 'User', 'Action', 'Details'], auditRows)}`;
 };

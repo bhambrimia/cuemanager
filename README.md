@@ -22,6 +22,7 @@ js/features/
   entries.js                Sales and Expenses screens + forms
   sessions.js               Tables screen, session forms, session -> sale link
   dashboard.js  reports.js  closing.js  settings.js  users.js
+  backup.js                 backup file download/copy, restore with review + undo, backup reminder
   auth.js                   login, roles, permissions
 js/app.js                   navigation, render loop, start-up (loaded last)
 tests/e2e.py                browser test (Playwright)
@@ -34,6 +35,7 @@ Scripts are plain (non-module) files sharing globals because the page uses inlin
 - **No double counting:** a finished session creates exactly one linked table sale. Manual sales are limited to beverage and other income.
 - **Occupancy** uses actual playing time against fixed capacity (snooker tables × hours, pool tables × hours, all tables × hours).
 - **Closed days are locked.** Reopening needs a reason, and earlier closing reports are kept in the history.
+- **Backup & restore** (Settings): download a JSON backup, restore it after a review screen, undo the last restore or reset. The dashboard reminds the administrator when no backup exists or the last one is over 7 days old.
 - **Audit log** records who added, edited or deleted records, closed or reopened days, and changed users.
 
 ## Roles

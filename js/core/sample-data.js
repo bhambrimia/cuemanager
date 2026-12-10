@@ -87,10 +87,13 @@ function buildSampleData() {
 
 /** Replace business data with fresh demo data, keeping user accounts and the audit log. */
 function resetSampleData() {
-  const { users, audit: log } = db;
+  saveUndoCopy('reset');
+  const { users, audit: log, lastBackup, lastBackupAt } = db;
   db = buildSampleData();
   db.users = users;
   db.audit = log;
+  db.lastBackup = lastBackup;
+  db.lastBackupAt = lastBackupAt;
   audit('Sample data reset', '');
   saveDatabase();
   render();

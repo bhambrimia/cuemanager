@@ -9,7 +9,8 @@
      users: [{ id, name, user, role, salt, hash, active }],
      closes: { 'YYYY-MM-DD': { status, snap, opening, expected, actual, variance, expl, hist } },
      drafts: { 'YYYY-MM-DD': { opening, actual, expl } },
-     audit: [{ t, u, a, d }]
+     audit: [{ t, u, a, d }],
+     lastBackup, lastBackupAt                                      // text and timestamp of the last backup
    }
    `sid` on a sale links it to the table session that produced it. */
 

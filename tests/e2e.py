@@ -20,7 +20,13 @@ def sample_state():
     with sync_playwright() as p:
         b=p.chromium.launch(); pg=b.new_page()
         pg.route('**/chart.umd.min.js',lambda r:r.fulfill(body=STUB,content_type='text/javascript'))
-        pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(300)
+        errors=[]
+        pg.on('pageerror',lambda e:errors.append(str(e)))
+        pg.goto(f'http://127.0.0.1:{port}/index.html')
+        try:
+            pg.wait_for_function('localStorage.getItem("cuemanager_v1")',timeout=15000)  # app saves its demo data on first load
+        except Exception:
+            sys.exit('The app did not start. Run this from the repository root (the folder containing index.html). Page errors: '+(' | '.join(errors) or 'none'))
         data=json.loads(pg.evaluate('localStorage.getItem("cuemanager_v1")')); b.close(); return data
 state=sample_state()
 # build a v1-style saved state (first app version: no v, old category names, 4 pool tables, old rates)
@@ -82,6 +88,38 @@ with sync_playwright() as p:
     # 7 settings change updates tables
     pg.fill('input[name=pl]','2');pg.click('text=Save settings');pg.wait_for_timeout(200);nav('Tables')
     R['two_pool_tables']=pg.locator('.tb:has-text("Pool")').count()
+    # 7b backup & restore
+    nav('Dashboard'); R['backup_reminder_shown']='not made a backup' in body()
+    nav('Settings')
+    with pg.expect_download() as dl: pg.click('text=Download backup')
+    path=dl.value.path(); backup=json.load(open(path))
+    R['backup_file_ok']=backup['app']=='CueManager' and len(backup['data']['sales'])==pg.evaluate('db.sales.length') and dl.value.suggested_filename.startswith('cuemanager-backup-') and len(backup['data']['users'])>=2
+    nav('Dashboard'); R['reminder_gone_after_backup']='not made a backup' not in body()
+    nav('Settings'); R['last_backup_shown']='never' not in pg.inner_text('#main').split('Last backup')[1][:30]
+    pg.evaluate("db.sales.push({id:'zz',date:today(),cat:'Other income',amt:999,pm:'Cash',desc:'TEMP'});saveDatabase()")
+    pg.set_input_files('#restore-file',path); pg.wait_for_timeout(250)
+    R['restore_review_shown']='Restore this backup' in body() and 'User accounts' in body()
+    pg.click('text=Replace my data'); pg.wait_for_timeout(300)
+    R['restore_replaced_data']=pg.evaluate("!db.sales.some(s=>s.id==='zz')")
+    R['restore_kept_users_and_session']=pg.evaluate("[db.users.length>=2,!!currentUser,db.audit.some(a=>a.a==='Data restored from backup')]")==[True,True,True]
+    nav('Settings'); pg.click('text=Undo: go back'); pg.click('#confirm-yes'); pg.wait_for_timeout(300)
+    R['undo_restored_previous']=pg.evaluate("db.sales.some(s=>s.id==='zz')")
+    open('/tmp/bad.json','w').write('{"hello":1}')
+    nav('Settings'); pg.set_input_files('#restore-file','/tmp/bad.json'); pg.wait_for_timeout(250)
+    R['bad_file_rejected']='not a CueManager backup' in body() and pg.locator('#modal .mod').count()==0
+    open('/tmp/broken.json','w').write(json.dumps({'app':'CueManager','data':{'st':{},'sales':[{'x':1}],'exp':[],'ses':[]}}))
+    pg.set_input_files('#restore-file','/tmp/broken.json'); pg.wait_for_timeout(250)
+    R['damaged_backup_rejected']='incomplete or damaged' in body()
+    pg.click('text=Restore from pasted text'); pg.fill('#paste-backup',json.dumps(backup)); pg.click('text=Review backup'); pg.wait_for_timeout(150)
+    R['paste_restore_review']='Restore this backup' in body()
+    pg.click('#modal button:has-text("Cancel")')
+    pg.click('text=Show backup text'); R['backup_text_modal']=pg.evaluate("JSON.parse(document.querySelector('#backup-text').value).app")=='CueManager'
+    pg.click('#modal button:has-text("Close")')
+    pg.evaluate("db.lastBackupAt=Date.now()-9*864e5;saveDatabase()"); nav('Dashboard')
+    R['old_backup_reminder']='9 days ago' in body()
+    pg.evaluate("page='tables';render()"); pg.click('nav a:has-text("Log out")'); pg.fill('input[name=user]','ravi'); pg.fill('input[name=pw]','staff123'); pg.click('form button.pr'); pg.wait_for_timeout(300)
+    R['staff_cannot_restore']=pg.evaluate("(reviewRestore('{}'),document.body.innerText.includes('Only an administrator can restore data'))")
+    pg.click('nav a:has-text("Log out")'); pg.fill('input[name=user]','admin'); pg.fill('input[name=pw]','secret1'); pg.click('form button.pr'); pg.wait_for_timeout(300)
     # 8 responsive: mobile layout has bottom nav and no horizontal scroll
     pg.set_viewport_size({'width':390,'height':800});pg.wait_for_timeout(200);nav('Dashboard')
     R['mobile_no_hscroll']=pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1")

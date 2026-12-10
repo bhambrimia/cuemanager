@@ -26,6 +26,7 @@ views.dash = function dashboardView() {
 
   return `<h1>Dashboard</h1>
     <div class="sub">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+    ${backupReminder()}
 
     <div class="sec">Today</div>
     <div class="grid c3">
