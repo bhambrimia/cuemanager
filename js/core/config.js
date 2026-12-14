@@ -1,5 +1,12 @@
 /* Fixed lists and settings used across the app. */
 
+/* Cloud mode is on when js/supabase-config.js contains a Supabase URL and key; otherwise the app runs
+   in local mode (data in this browser only). */
+const CLOUD_SETTINGS = window.CUEMANAGER_CONFIG || {};
+const CLOUD = !!(CLOUD_SETTINGS.supabaseUrl && CLOUD_SETTINGS.supabaseAnonKey);
+/* In cloud mode the database records data changes itself; the app only reports these events. */
+const CLOUD_CLIENT_EVENTS = ['Login', 'Logout', 'Backup created'];
+
 const STORAGE_KEY = 'cuemanager_v1'; // browser localStorage key (data is local to this browser)
 const DATA_VERSION = 2;
 
@@ -32,5 +39,6 @@ const PAGES = [
   { id: 'reports', icon: '📈', label: 'Reports' },
   { id: 'users', icon: '👥', label: 'Users' },
   { id: 'settings', icon: '⚙️', label: 'Settings' },
+  { id: 'password', icon: '🔑', label: 'Password', staff: true, cloudOnly: true },
   { id: 'logout', icon: '🚪', label: 'Log out', staff: true },
 ];

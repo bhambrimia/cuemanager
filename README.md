@@ -24,8 +24,15 @@ js/features/
   dashboard.js  reports.js  closing.js  settings.js  users.js
   backup.js                 backup file download/copy, restore with review + undo, backup reminder
   auth.js                   login, roles, permissions
+js/supabase-config.js       Supabase URL/key (blank = local mode)
+js/cloud/
+  cloud.js                  cloud mode: load, change-tracking save, refresh, restore
+  cloud-auth.js             cloud mode: sign-in, accounts, user administration
 js/app.js                   navigation, render loop, start-up (loaded last)
-tests/e2e.py                browser test (Playwright)
+supabase/schema.sql         database tables, security rules, triggers (run once in Supabase)
+docs/SUPABASE_SETUP.md      step-by-step cloud setup and verification checklist
+tests/e2e.py                browser test of local mode (Playwright)
+tests/e2e_cloud.py          browser test of cloud mode against a simulated Supabase (tests/mock-supabase.js)
 tools/bundle.py             builds a single HTML file
 ```
 Scripts are plain (non-module) files sharing globals because the page uses inline `onclick` handlers. Load order is set in `index.html`. The shape of the stored data is documented at the top of `js/core/state.js`.
@@ -45,7 +52,11 @@ Scripts are plain (non-module) files sharing globals because the page uses inlin
 | Edit | any record | own records created today (and stop any running session) |
 | Delete, close/reopen day, reports, settings, users | yes | no |
 
-## Important limits
+## Two modes
+- **Local mode** (default, `js/supabase-config.js` blank): data lives in this browser only. Good for trying the app.
+- **Cloud mode** (Supabase URL and key filled in): shared database, real sign-in with email and password, roles and rules enforced on the server (closed-day lock, staff limits, audit log written by the database). Follow `docs/SUPABASE_SETUP.md`. It must be hosted on a normal web address.
+
+## Important limits (local mode)
 - Data lives in the browser's localStorage (key `cuemanager_v1`): local to one browser and one address, not shared between devices.
 - Login and roles run in the browser only. They deter casual misuse but are **not real security**; the stored data can be read or changed by anyone with access to the device. A production version needs a server, a central database, authentication and backups.
 - Not built yet: Excel/PDF export, marking tables as unavailable so capacity isn't overstated.
@@ -53,5 +64,6 @@ Scripts are plain (non-module) files sharing globals because the page uses inlin
 ## Test
 ```
 pip install playwright && playwright install chromium
-python tests/e2e.py
+python tests/e2e.py          # local mode
+python tests/e2e_cloud.py    # cloud mode (simulated Supabase; does not test the real SQL rules)
 ```

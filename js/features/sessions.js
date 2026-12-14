@@ -72,7 +72,7 @@ function syncSessionSale(data, session) {
   data.sales = data.sales.filter((s) => s.sid !== session.id);
   if (!session.b) return; // still running: no sale yet
   data.sales.push({
-    id: newId(),
+    id: 'ses-' + session.id, // same id the database uses for the sale it creates from this session
     date: session.date,
     cat: session.t[0] === 'S' ? SALES_CATEGORIES[0] : SALES_CATEGORIES[1],
     amt: session.amt,

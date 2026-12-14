@@ -50,7 +50,8 @@ function authScreen(isSetup) {
 function submitAuth(event, isSetup) {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(event.target));
-  (isSetup ? createAdministrator(values) : signIn(values));
+  if (CLOUD) (isSetup ? cloudCreateAdministrator(values) : cloudSignIn(values));
+  else (isSetup ? createAdministrator(values) : signIn(values));
   return false;
 }
 
@@ -95,6 +96,7 @@ function enterSession(user) {
 }
 
 function logout() {
+  if (CLOUD) return cloudLogout();
   audit('Logout', currentUser.name);
   saveDatabase();
   currentUser = null;

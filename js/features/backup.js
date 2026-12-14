@@ -21,6 +21,7 @@ const backupText = () =>
 function markBackupDone(how) {
   db.lastBackup = nowStamp();
   db.lastBackupAt = Date.now();
+  if (CLOUD) Object.assign(db.st, { lastBackup: db.lastBackup, lastBackupAt: db.lastBackupAt }); // saved with the shared settings
   audit('Backup created', how);
   saveDatabase();
   render();
@@ -147,19 +148,39 @@ function reviewRestore(text) {
     <h3 style="margin:0 0 4px">Restore this backup?</h3>
     <div class="s">${esc(data.st.name || '')} · made ${exportedAt ? new Date(exportedAt).toLocaleString('en-IN') : 'on an unknown date'}</div>
     ${table(['Records', 'In backup', 'Now'], rows)}
-    <label>What to restore</label>
+    ${CLOUD
+      ? '<div class="s" style="margin-top:10px">Records, closed days and settings are replaced. User accounts are managed in Supabase and are not changed.</div>'
+      : `<label>What to restore</label>
     <select id="restore-mode">
       <option value="keep">Business data only – keep current users and audit log (recommended)</option>
       <option value="all">Everything – including user accounts from the backup</option>
-    </select>
+    </select>`}
     <div class="s" style="margin-top:10px">This replaces your current records. A safety copy is kept so you can undo it.</div>
     <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end">
       <button type="button" onclick="closeModal()">Cancel</button>
-      <button type="button" class="pr" onclick="applyRestore($('#restore-mode').value)">Replace my data</button>
+      <button type="button" class="pr" onclick="applyRestore(CLOUD ? 'keep' : $('#restore-mode').value)">Replace my data</button>
     </div></form></div>`;
 }
 
+/** Cloud mode: replace the shared records with the backup (the database does it in one step). */
+async function cloudApplyRestore() {
+  if (!isAdmin() || !pendingRestore) return;
+  await cloudQueue; // let unsaved changes finish first
+  if (!saveUndoCopy('restore')) return toast('Could not make a safety copy, so nothing was changed.');
+  const data = pendingRestore;
+  pendingRestore = null;
+  try {
+    await cloudRestore(data);
+  } catch (err) {
+    return toast(friendlyError(err));
+  }
+  closeModal();
+  render();
+  toast('Backup restored.');
+}
+
 function applyRestore(mode) {
+  if (CLOUD) return cloudApplyRestore();
   if (!isAdmin() || !pendingRestore) return;
   if (!saveUndoCopy('restore')) return toast('Could not make a safety copy, so nothing was changed.');
   const incoming = migrateDatabase(JSON.parse(JSON.stringify(pendingRestore)));
@@ -200,7 +221,18 @@ function undoRestore() {
   if (!isAdmin()) return;
   const copy = readUndoCopy();
   if (!copy) return toast('Nothing to undo.');
-  askConfirm(`Go back to the data saved before the ${copy.reason} (${copy.at})? Current data is kept as a new safety copy.`, () => {
+  askConfirm(`Go back to the data saved before the ${copy.reason} (${copy.at})? Current data is kept as a new safety copy.`, async () => {
+    if (CLOUD) {
+      await cloudQueue;
+      saveUndoCopy('undo');
+      try {
+        await cloudRestore(copy.data);
+      } catch (err) {
+        return toast(friendlyError(err));
+      }
+      render();
+      return toast('Previous data restored.');
+    }
     saveUndoCopy('undo');
     db = migrateDatabase(copy.data);
     audit('Restore undone', copy.at);

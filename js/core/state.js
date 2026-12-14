@@ -60,10 +60,12 @@ function migrateDatabase(data) {
 }
 
 function saveDatabase() {
+  if (!db) return;
   // Remember who created each new record.
   db.sales.concat(db.exp, db.ses).forEach((rec) => {
     if (!rec.by && currentUser) rec.by = currentUser.id;
   });
+  if (CLOUD) return cloudSync(); // cloud mode: send the changes to Supabase
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
@@ -91,6 +93,11 @@ function rememberSession(userId) {
 
 /* Audit log: newest first, capped at 300 entries. */
 function audit(action, detail) {
+  if (CLOUD) {
+    // The database logs data changes itself; only sign-in/out and backups are reported from here.
+    if (!CLOUD_CLIENT_EVENTS.includes(action)) return;
+    sb.rpc('log_event', { p_action: action, p_detail: detail || '' }).then(() => {}, () => {});
+  }
   db.audit.unshift({ t: nowStamp(), u: currentUser ? currentUser.name : '–', a: action, d: detail });
   db.audit = db.audit.slice(0, 300);
 }
