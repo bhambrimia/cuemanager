@@ -4,6 +4,6 @@
    The anon (public) key is designed to be visible in the web page; security comes from the database rules
    in supabase/schema.sql. NEVER put the service_role key here. */
 window.CUEMANAGER_CONFIG = window.CUEMANAGER_CONFIG || {
-  supabaseUrl: '',      // e.g. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: '',  // the long key labelled "anon" / "public"
+  supabaseUrl: 'https://chtophvuxtppjjdagptc.supabase.co',      // e.g. 'https://abcdefghijkl.supabase.co'
+  supabaseAnonKey: 'sb_publishable_zRnVjJKASg6SPFXhU6SB2Q_oF8mVSw-',  // the long key labelled "anon" / "public" Using the new publishable key instead
 };

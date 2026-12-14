@@ -94,8 +94,10 @@ create index if not exists sales_date_idx on public.sales (date);
 create index if not exists expenses_date_idx on public.expenses (date);
 create index if not exists sessions_date_idx on public.sessions (date);
 
+-- change default name to Surepot
+
 insert into public.settings (id, data)
-values (1, '{"name":"My Snooker Club","sn":4,"pl":1,"open":11,"close":23,"rs":400,"rp":200,"cur":"₹"}'::jsonb)
+values (1, '{"name":"Surepot","sn":4,"pl":1,"open":11,"close":23,"rs":400,"rp":200,"cur":"₹"}'::jsonb)
 on conflict (id) do nothing;
 
 -- ---------- Helper functions ----------
