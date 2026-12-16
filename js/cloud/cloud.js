@@ -12,6 +12,8 @@
 let sb = null; // Supabase client
 let cloudPhase = 'loading'; // 'loading' | 'auth' | 'ready' | 'error'
 let cloudError = '';
+let cloudAuthMode = 'signin'; // 'signin' | 'signup' (first-time setup is separate)
+let cloudAuthNotice = ''; // message shown on the sign-in screen (e.g. "waiting for approval")
 let cloudSetupNeeded = false; // true until the first administrator account exists
 let cloudShadow = null; // snapshot of what the server holds (JSON strings per row)
 let cloudQueue = Promise.resolve(); // saves run one after another
@@ -77,9 +79,10 @@ function must(result) {
 }
 
 function friendlyError(err) {
+  console.error(err); // full details for troubleshooting (browser developer tools -> Console)
   const message = (err && err.message) || String(err);
   if (/is closed/i.test(message)) return 'That business day is closed. Ask an administrator to reopen it.';
-  if (/row-level security|permission denied|not allowed/i.test(message)) return 'Your account is not allowed to make that change.';
+  if (/row-level security|permission denied|not allowed/i.test(message)) return `Your account is not allowed to make that change. (${message})`;
   if (/at least one active administrator/i.test(message)) return 'There must be at least one active administrator.';
   if (/fetch|network|failed to|load failed/i.test(message)) return 'Could not reach the server. Your last change was not saved.';
   return 'Something went wrong: ' + message;

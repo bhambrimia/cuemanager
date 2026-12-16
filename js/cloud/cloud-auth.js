@@ -69,8 +69,9 @@ async function cloudEnter() {
 
 async function cloudForceSignOut(message) {
   await sb.auth.signOut();
+  cloudAuthMode = 'signin';
+  cloudAuthNotice = message;
   await cloudShowAuth();
-  toast(message);
 }
 
 /* ---- Screens ---- */
@@ -82,17 +83,34 @@ function cloudAuthScreen() {
     return box(`<div class="sub">${esc(cloudError)}</div><button class="pr" onclick="location.reload()">Try again</button>`);
   }
   const setup = cloudSetupNeeded;
-  return box(`<div class="sub">${setup ? "First-time setup: create the owner's administrator account." : 'Sign in to continue.'}</div>
+  const signup = !setup && cloudAuthMode === 'signup';
+  const needsName = setup || signup;
+  const intro = setup
+    ? "First-time setup: create the owner's administrator account."
+    : signup ? 'Create your account. An administrator must approve it before you can sign in.' : 'Sign in to continue.';
+  const notice = cloudAuthNotice
+    ? `<div class="card" style="border-color:var(--au);margin-bottom:12px">${esc(cloudAuthNotice)}</div>` : '';
+  const switchLink = setup ? '' : signup
+    ? `<div class="s" style="margin-top:14px">Already have an account? <a href="#" style="color:var(--au)" onclick="switchAuthMode('signin');return false">Sign in</a></div>`
+    : `<div class="s" style="margin-top:14px">New here? <a href="#" style="color:var(--au)" onclick="switchAuthMode('signup');return false">Create an account</a></div>`;
+  return box(`<div class="sub">${intro}</div>${notice}
     <form class="card" onsubmit="return submitAuth(event, ${setup})">
-      ${setup ? '<label>Your name</label><input name="name" required>' : ''}
+      ${needsName ? '<label>Your name</label><input name="name" required>' : ''}
       <label>Email</label><input name="email" type="email" required autocomplete="username">
-      <label>Password</label><input name="pw" type="password" required autocomplete="current-password">
-      ${setup ? '<label>Confirm password (6+ characters)</label><input name="pw2" type="password" required>' : ''}
-      <button class="pr" style="width:100%;margin-top:16px">${setup ? 'Create administrator' : 'Sign in'}</button>
-    </form>`);
+      <label>Password${needsName ? ' (6+ characters)' : ''}</label><input name="pw" type="password" required autocomplete="${needsName ? 'new-password' : 'current-password'}">
+      ${needsName ? '<label>Confirm password</label><input name="pw2" type="password" required>' : ''}
+      <button class="pr" style="width:100%;margin-top:16px">${setup ? 'Create administrator' : signup ? 'Create account' : 'Sign in'}</button>
+    </form>${switchLink}`);
+}
+
+function switchAuthMode(mode) {
+  cloudAuthMode = mode;
+  cloudAuthNotice = '';
+  render();
 }
 
 async function cloudSignIn(values) {
+  cloudAuthNotice = '';
   if (Date.now() < lockedUntil) return toast('Too many attempts. Wait 30 seconds and try again.');
   const { error } = await sb.auth.signInWithPassword({ email: values.email.trim(), password: values.pw });
   if (error) {
@@ -106,7 +124,7 @@ async function cloudSignIn(values) {
   try {
     await cloudEnter();
   } catch (err) {
-    toast(friendlyError(err));
+    toast('Signed in, but your data could not be loaded. ' + friendlyError(err));
   }
 }
 
@@ -128,6 +146,24 @@ async function cloudCreateAdministrator(values) {
   } catch (err) {
     toast(friendlyError(err));
   }
+}
+
+/** Anyone can request an account. It stays inactive (no access to any data) until an administrator approves it. */
+async function cloudSignUp(values) {
+  if ((values.pw || '').length < 6 || values.pw !== values.pw2) {
+    return toast('Password must be 6+ characters and both entries must match.');
+  }
+  const { data, error } = await sb.auth.signUp({
+    email: values.email.trim(), password: values.pw, options: { data: { name: values.name } },
+  });
+  const taken = 'That email is already registered. Try signing in.';
+  if (error) return toast(/already/i.test(error.message) ? taken : error.message);
+  if (data.user && data.user.identities && data.user.identities.length === 0) return toast(taken);
+  if (data.session) await sb.auth.signOut(); // an inactive account must not stay signed in
+  cloudAuthMode = 'signin';
+  cloudAuthNotice = 'Account created. An administrator must approve it before you can sign in.' +
+    (data.session ? '' : ' Check your email to confirm your address first.');
+  render();
 }
 
 async function cloudLogout() {
@@ -204,4 +240,16 @@ function cloudSendReset(id) {
     const { error } = await sb.auth.resetPasswordForEmail(user.user, { redirectTo: location.origin + location.pathname });
     toast(error ? friendlyError(error) : 'Password reset email sent.');
   });
+}
+
+/** Activate an account that is waiting for approval (or re-enable a disabled one). */
+async function approveUser(id) {
+  try {
+    must(await sb.from('profiles').update({ active: true }).eq('id', id));
+    await cloudReload();
+    render();
+    toast('Account approved.');
+  } catch (err) {
+    toast(friendlyError(err));
+  }
 }

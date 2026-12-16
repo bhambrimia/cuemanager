@@ -42,7 +42,8 @@ Upload the repository (see the git steps you already have), then host it:
 
 ## 6. First sign-in
 1. Open your hosted address. You will see **Create administrator**. Enter the owner's name, email and password.
-2. Add staff on the **Users** page (name, email, temporary password, role). They sign in with that email and can change their password from the **Password** menu item. If someone forgets theirs, use **Send reset email**.
+2. **People can also sign up themselves:** the sign-in screen has a **Create an account** link. A new account has no access to any data until an administrator approves it: the dashboard shows "accounts waiting for approval" and the Users page has an **Approve** button. (This needs **Allow new users to sign up** to be on in Supabase.)
+3. Or add staff directly on the **Users** page (name, email, temporary password, role). They sign in with that email and can change their password from the **Password** menu item. If someone forgets theirs, use **Send reset email**.
 
 ## 7. Bring in your existing data (optional)
 In the old browser-only version (or the Claude preview): **Settings → Download backup**. In the cloud version, signed in as the administrator: **Settings → Restore from file** and choose that file. Records, closed days and settings are copied in. The first restore replaces what is in the shared database.
@@ -71,3 +72,8 @@ If any check fails, stop and ask for help before using real data. Checks 3, 4, 6
 - **Date rules** use India time (`Asia/Kolkata`). If you operate elsewhere, change `club_today()` in `supabase/schema.sql`.
 - **Speed and size:** the app loads all records when you sign in, which is fine for years of one club's records. If it ever becomes slow, ask for a version that loads only recent months.
 - **Updates from other people** appear within about 30 seconds, or straight away after you save something.
+
+## Troubleshooting
+- **"Your account is not allowed to make that change" (or "permission denied for table …") when signing in:** the database roles are missing permission on the tables. In **SQL Editor** run `supabase/fix_permissions.sql` (it is safe to run more than once), then sign in again. The message now ends with the database's own wording in brackets; send that if the problem continues.
+- **"Your account is not active yet":** an administrator must activate you on the Users page. If you are the first person and see this, open **Table Editor → profiles** in Supabase and check that your row exists and `active` is ticked; if the row is missing, the trigger in `schema.sql` did not run and the file should be run again.
+- **"Could not load the Supabase library":** the page could not reach `cdn.jsdelivr.net`. Check the internet connection or a blocking extension.

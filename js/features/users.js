@@ -2,8 +2,8 @@
 
 views.users = function usersView() {
   const rows = db.users.map(
-    (u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.user)}</td><td>${u.role}</td><td>${u.active ? 'Active' : 'Disabled'}</td>
-      <td class="r"><button class="sm" onclick="openUserForm('${u.id}')">Edit</button>
+    (u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.user)}</td><td>${u.role}</td><td>${u.active ? 'Active' : CLOUD ? '<span class="gold">Not active</span>' : 'Disabled'}</td>
+      <td class="r">${CLOUD && !u.active ? `<button class="sm pr" onclick="approveUser('${u.id}')">Approve</button> ` : ''}<button class="sm" onclick="openUserForm('${u.id}')">Edit</button>
         <button class="sm" onclick="openPasswordForm('${u.id}')">${CLOUD ? 'Send reset email' : 'Reset password'}</button></td></tr>`,
   );
   return `<div class="bar">
@@ -63,4 +63,13 @@ function localPasswordForm(id) {
     Object.assign(user, await passwordFields(values.pw));
     audit('Password reset', user.user);
   });
+}
+
+/** Dashboard banner for administrators when people have signed up and are waiting for approval (cloud mode). */
+function pendingAccountsNotice() {
+  if (!CLOUD || !isAdmin()) return '';
+  const waiting = db.users.filter((u) => !u.active).length;
+  if (!waiting) return '';
+  return `<div class="card" style="border-color:var(--au);margin-bottom:14px">👤 ${waiting} account${waiting > 1 ? 's are' : ' is'} waiting for approval.
+    <button class="sm" onclick="goTo('users')">Review</button></div>`;
 }

@@ -50,7 +50,7 @@ function authScreen(isSetup) {
 function submitAuth(event, isSetup) {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(event.target));
-  if (CLOUD) (isSetup ? cloudCreateAdministrator(values) : cloudSignIn(values));
+  if (CLOUD) (isSetup ? cloudCreateAdministrator(values) : cloudAuthMode === 'signup' ? cloudSignUp(values) : cloudSignIn(values));
   else (isSetup ? createAdministrator(values) : signIn(values));
   return false;
 }

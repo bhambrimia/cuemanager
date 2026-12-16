@@ -115,6 +115,26 @@ with sync_playwright() as p:
     C = device(ctx); C.fill('input[name=email]', 'stranger@x.test'); C.fill('input[name=pw]', 'abcdef'); C.click('form button.pr'); C.wait_for_timeout(600)
     R['inactive_account_blocked'] = 'not active yet' in body(C) and 'Sign in' in body(C)
 
+    # 9b self sign-up with approval
+    D = device(ctx)
+    R['signup_link_shown'] = 'Create an account' in body(D)
+    D.click('text=Create an account'); D.wait_for_timeout(150)
+    R['signup_form_shown'] = 'Create account' in body(D) and 'Your name' in body(D)
+    D.fill('input[name=name]', 'Newhire'); D.fill('input[name=email]', 'newhire@club.test'); D.fill('input[name=pw]', 'hire123'); D.fill('input[name=pw2]', 'hire123')
+    D.click('form button.pr'); D.wait_for_timeout(500)
+    R['signup_waits_for_approval'] = 'waiting' not in body(D) and 'approve it before you can sign in' in body(D) and 'Sign in' in body(D) and D.evaluate("currentUser===null")
+    D.fill('input[name=email]', 'newhire@club.test'); D.fill('input[name=pw]', 'hire123'); D.click('form button.pr'); D.wait_for_timeout(600)
+    R['unapproved_cannot_sign_in'] = 'not active yet' in body(D) and 'Sign in' in body(D)
+    D.click('text=Create an account'); D.fill('input[name=name]', 'Dup'); D.fill('input[name=email]', 'newhire@club.test'); D.fill('input[name=pw]', 'hire123'); D.fill('input[name=pw2]', 'hire123'); D.click('form button.pr'); D.wait_for_timeout(300)
+    R['duplicate_signup_rejected'] = 'already registered' in body(D)
+    A.evaluate("cloudReload().then(render)"); A.wait_for_timeout(300); A.evaluate("page='dash';render()")
+    R['admin_sees_pending_banner'] = 'waiting for approval' in body(A)
+    nav(A, 'Users'); A.locator('tr:has-text("newhire@club.test") button:has-text("Approve")').click(); A.wait_for_timeout(500)
+    R['approved_in_database'] = any(x['email'] == 'newhire@club.test' and x['active'] and x['role'] == 'staff' for x in mockdb(A)['t']['profiles'])
+    D.reload(); D.wait_for_timeout(500); D.fill('input[name=email]', 'newhire@club.test'); D.fill('input[name=pw]', 'hire123'); D.click('form button.pr'); D.wait_for_timeout(700)
+    R['approved_user_signs_in_as_staff'] = D.evaluate("[currentUser.role, cloudPhase]") == ['staff', 'ready']
+    D.close()
+
     # 10 admin backup and restore into the shared database
     A.evaluate("page='settings';render()")
     A.evaluate("db.sales.push({id:'tmp1',date:'2020-01-01',cat:'Other income',desc:'TEMP',amt:7,pm:'Cash'}); saveDatabase()"); settle(A)

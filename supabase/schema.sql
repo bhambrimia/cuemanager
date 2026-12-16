@@ -94,10 +94,8 @@ create index if not exists sales_date_idx on public.sales (date);
 create index if not exists expenses_date_idx on public.expenses (date);
 create index if not exists sessions_date_idx on public.sessions (date);
 
--- change default name to Surepot
-
 insert into public.settings (id, data)
-values (1, '{"name":"Surepot","sn":4,"pl":1,"open":11,"close":23,"rs":400,"rp":200,"cur":"₹"}'::jsonb)
+values (1, '{"name":"My Snooker Club","sn":4,"pl":1,"open":11,"close":23,"rs":400,"rp":200,"cur":"₹"}'::jsonb)
 on conflict (id) do nothing;
 
 -- ---------- Helper functions ----------
@@ -399,3 +397,18 @@ revoke all on function public.log_event(text, text) from public, anon;
 grant execute on function public.restore_data(jsonb) to authenticated;
 grant execute on function public.log_event(text, text) to authenticated;
 grant execute on function public.needs_setup() to anon, authenticated;
+
+-- ---------- Permissions for the web app (row level security above still decides which rows) ----------
+
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on all tables in schema public from anon;          -- signed-out visitors get no table access
+grant usage, select on all sequences in schema public to authenticated;
+
+grant execute on function public.is_active() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.club_today() to authenticated;
+grant execute on function public.needs_setup() to anon, authenticated;
+grant execute on function public.restore_data(jsonb) to authenticated;
+grant execute on function public.log_event(text, text) to authenticated;
