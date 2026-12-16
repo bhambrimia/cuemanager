@@ -14,6 +14,7 @@ let cloudPhase = 'loading'; // 'loading' | 'auth' | 'ready' | 'error'
 let cloudError = '';
 let cloudAuthMode = 'signin'; // 'signin' | 'signup' (first-time setup is separate)
 let cloudAuthNotice = ''; // message shown on the sign-in screen (e.g. "waiting for approval")
+let cloudSetupSkipped = false; // the user said they already have an account
 let cloudSetupNeeded = false; // true until the first administrator account exists
 let cloudShadow = null; // snapshot of what the server holds (JSON strings per row)
 let cloudQueue = Promise.resolve(); // saves run one after another

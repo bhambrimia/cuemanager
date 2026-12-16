@@ -43,6 +43,10 @@ with sync_playwright() as p:
 
     # 1 first-time setup creates the administrator
     R['setup_screen'] = 'Create administrator' in body(A) and 'Email' in body(A)
+    A.click('text=Sign in'); A.wait_for_timeout(150)
+    R['setup_screen_has_signin_escape'] = 'Create administrator' not in body(A) and 'Create an account' in body(A) and A.locator('input[name=name]').count() == 0
+    A.reload(); A.wait_for_timeout(500)
+    R['setup_screen_back_after_reload'] = 'Create administrator' in body(A)
     A.fill('input[name=name]', 'Owner'); A.fill('input[name=email]', 'owner@club.test'); A.fill('input[name=pw]', 'secret1'); A.fill('input[name=pw2]', 'secret1')
     A.click('form button.pr'); A.wait_for_timeout(600)
     R['admin_in'] = A.evaluate("[currentUser.role, db.st.name, cloudPhase]") == ['admin', 'Mock Club', 'ready']

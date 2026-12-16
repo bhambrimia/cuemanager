@@ -82,7 +82,7 @@ function cloudAuthScreen() {
   if (cloudPhase === 'error') {
     return box(`<div class="sub">${esc(cloudError)}</div><button class="pr" onclick="location.reload()">Try again</button>`);
   }
-  const setup = cloudSetupNeeded;
+  const setup = cloudSetupNeeded && !cloudSetupSkipped;
   const signup = !setup && cloudAuthMode === 'signup';
   const needsName = setup || signup;
   const intro = setup
@@ -90,7 +90,9 @@ function cloudAuthScreen() {
     : signup ? 'Create your account. An administrator must approve it before you can sign in.' : 'Sign in to continue.';
   const notice = cloudAuthNotice
     ? `<div class="card" style="border-color:var(--au);margin-bottom:12px">${esc(cloudAuthNotice)}</div>` : '';
-  const switchLink = setup ? '' : signup
+  const switchLink = setup
+    ? `<div class="s" style="margin-top:14px">Already have an account? <a href="#" style="color:var(--au)" onclick="cloudSetupSkipped=true;render();return false">Sign in</a></div>`
+    : signup
     ? `<div class="s" style="margin-top:14px">Already have an account? <a href="#" style="color:var(--au)" onclick="switchAuthMode('signin');return false">Sign in</a></div>`
     : `<div class="s" style="margin-top:14px">New here? <a href="#" style="color:var(--au)" onclick="switchAuthMode('signup');return false">Create an account</a></div>`;
   return box(`<div class="sub">${intro}</div>${notice}
@@ -104,6 +106,7 @@ function cloudAuthScreen() {
 }
 
 function switchAuthMode(mode) {
+  cloudSetupSkipped = true; // choosing sign in / create account means a normal (non-setup) screen
   cloudAuthMode = mode;
   cloudAuthNotice = '';
   render();

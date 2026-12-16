@@ -118,7 +118,7 @@ $$;
 -- True until the first account exists (lets the app show the "create administrator" screen).
 create or replace function public.needs_setup() returns boolean
 language sql stable security definer set search_path = public as $$
-  select not exists (select 1 from public.profiles);
+  select not exists (select 1 from auth.users);   -- looks at the accounts list itself, not at profiles
 $$;
 
 -- ---------- New accounts ----------
@@ -130,7 +130,7 @@ language plpgsql security definer set search_path = public as $$
 declare first_user boolean;
 begin
   perform pg_advisory_xact_lock(424242);
-  select not exists (select 1 from public.profiles) into first_user;
+  select count(*) <= 1 from auth.users into first_user;   -- the new account is already counted
   insert into public.profiles (id, email, name, role, active)
   values (
     new.id,
